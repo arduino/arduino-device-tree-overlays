@@ -1,0 +1,102 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR BSD-3-Clause)
+/*
+ * Copyright (c) 2026, Arduino SA
+ *
+ * VENTUNO Q flat0, flat1 and flat2 camera connectors, with the same exports
+ * as the UNO Q ones, so the same camera addons apply to them.
+ */
+
+/dts-v1/;
+/plugin/;
+
+#include <dt-bindings/gpio/gpio.h>
+
+&{/} {
+	flat0_conn: flat0-connector {
+		compatible = "arduino,csi-connector";
+		#gpio-cells = <2>;
+		gpio-map-mask = <0xf 0x0>;
+		gpio-map-pass-thru = <0x0 0xf>;
+		gpio-map = <1 0 &tlmm 64 0>;	/* camera reset */
+
+		/export/ connector: &flat0_conn;
+		/export/ conn_i2c: &cci0_i2c0;
+		/export/ conn_csi: &camss_port0;
+		/export/ conn_pwr: &cam_pwr;
+		/export/ conn_clk: &cam24m;
+	};
+
+	flat1_conn: flat1-connector {
+		compatible = "arduino,csi-connector";
+		#gpio-cells = <2>;
+		gpio-map-mask = <0xf 0x0>;
+		gpio-map-pass-thru = <0x0 0xf>;
+		gpio-map = <1 0 &tlmm 75 0>;	/* camera reset */
+
+		/export/ connector: &flat1_conn;
+		/export/ conn_i2c: &cci1_i2c0;
+		/export/ conn_csi: &camss_port1;
+		/export/ conn_pwr: &cam_pwr;
+		/export/ conn_clk: &cam24m;
+	};
+
+	flat2_conn: flat2-connector {
+		compatible = "arduino,csi-connector";
+		#gpio-cells = <2>;
+		gpio-map-mask = <0xf 0x0>;
+		gpio-map-pass-thru = <0x0 0xf>;
+		gpio-map = <1 0 &tlmm 82 0>;	/* camera reset */
+
+		/export/ connector: &flat2_conn;
+		/export/ conn_i2c: &cci2_i2c0;
+		/export/ conn_csi: &camss_port2;
+		/export/ conn_pwr: &cam_pwr;
+		/export/ conn_clk: &cam24m;
+	};
+
+	/* The connectors have no switchable camera supply. */
+	cam_pwr: cam-pwr {
+		compatible = "regulator-fixed";
+		regulator-name = "cam-pwr";
+		regulator-always-on;
+	};
+};
+
+&clocks {
+	cam24m: cam-clk {
+		compatible = "fixed-clock";
+		#clock-cells = <0>;
+		clock-frequency = <24000000>;
+		clock-output-names = "cam24m";
+	};
+};
+
+&cci0 {
+	status = "okay";
+};
+
+&cci1 {
+	status = "okay";
+};
+
+&cci2 {
+	status = "okay";
+};
+
+&camss {
+	vdda-phy-supply = <&vreg_l4a>;
+	vdda-pll-supply = <&vreg_l5a>;
+
+	status = "okay";
+
+	ports {
+		camss_port0: port@0 {
+		};
+
+		camss_port1: port@1 {
+		};
+
+		camss_port2: port@2 {
+		};
+	};
+};
