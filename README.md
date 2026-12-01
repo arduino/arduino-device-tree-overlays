@@ -1,0 +1,53 @@
+# Arduino device tree overlays
+
+Device tree overlays for the Arduino UNO Q (qrb2210, "imola") and the
+Arduino VENTUNO Q (monaco, "monza"), and a Makefile that builds them with
+the board DTBs.
+
+| Path | Board |
+|---|---|
+| `overlays/unoq/` | UNO Q (`qrb2210-arduino-imola-*`) |
+| `overlays/ventunoq/` | VENTUNO Q (`monaco-arduino-monza-*`) |
+
+Only the overlays live here. The board `.dts`/`.dtsi`, the SoC dtsi and the
+dt-bindings headers come from the Arduino kernel,
+[arduino/linux-qcom](https://github.com/arduino/linux-qcom). On the first
+build, `make` makes a shallow sparse clone of it in `.kernel/` (about 50 MB).
+
+Connector/addon test overlays live on a separate branch.
+
+## Build
+
+Needs `git`, `cpp`, `dtc` and `fdtoverlay` (from dtc).
+
+```sh
+make                 # everything, into build/
+make unoq            # UNO Q only
+make ventunoq        # VENTUNO Q only
+make install DESTDIR=/path/to/rootfs   # into $(DESTDIR)/boot/dtb/qcom
+```
+
+The output has:
+- the base DTBs: `qrb2210-arduino-imola-base.dtb` and `monaco-arduino-monza.dtb`
+- one `.dtbo` per overlay
+- the combined DTBs the kernel also builds, such as
+  `qrb2210-arduino-imola.dtb` (base + `video_sound-usbc`) and
+  `qrb2210-arduino-imola-carrier-media-full-{2,4}lanes.dtb`
+
+Applying the overlays at build time also checks that they still match the
+fetched board dts.
+
+## Kernel source
+
+| Variable | Default | |
+|---|---|---|
+| `KERNEL_REPO` | `https://github.com/arduino/linux-qcom.git` | repo to fetch |
+| `KERNEL_REF` | `qcom-v7.3.1-arduino` | branch or tag to fetch |
+| `KERNEL_SRC` | `.kernel` | use an existing kernel tree instead, nothing is fetched |
+| `O` | `build` | output directory |
+
+```sh
+make update                        # move .kernel/ to the latest KERNEL_REF
+make KERNEL_SRC=../kernel/linux    # build against a local tree
+make distclean                     # remove build/ and .kernel/
+```

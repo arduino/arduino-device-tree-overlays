@@ -1,0 +1,5 @@
+build/
+build-addons/
+.kernel/
+.kernel-addons/
+.dtc/
