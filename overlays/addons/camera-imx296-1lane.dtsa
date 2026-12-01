@@ -1,0 +1,53 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR BSD-3-Clause)
+/*
+ * Copyright (c) 2026, Arduino SA
+ *
+ * IMX296 camera (Raspberry Pi Global Shutter Camera), 1 lane. Apply to any
+ * "arduino,csi-connector" connector.
+ */
+
+/dts-v1/;
+/addon/;
+
+#include <dt-bindings/gpio/gpio.h>
+
+/import/ connector: "arduino,csi-connector";
+
+/* The module has its own 54 MHz oscillator; conn_clk is the 24 MHz IMX219 one. */
+&connector {
+	imx296_clk: clock-54m {
+		compatible = "fixed-clock";
+		#clock-cells = <0>;
+		clock-frequency = <54000000>;
+	};
+};
+
+&connector.conn_csi {
+	csiphy_ep: endpoint {
+		data-lanes = <0>;
+		remote-endpoint = <&imx296_ep>;
+	};
+};
+
+&connector.conn_i2c {
+	sensor@1a {
+		compatible = "sony,imx296";
+		reg = <0x1a>;
+		clocks = <&imx296_clk>;
+		clock-names = "inck";
+		status = "okay";
+
+		avdd-supply = <&connector.conn_pwr>;
+		dvdd-supply = <&connector.conn_pwr>;
+		ovdd-supply = <&connector.conn_pwr>;
+
+		/* Connector pin 1 releases the sensor (XCLR) when high. */
+		reset-gpios = <&connector 1 GPIO_ACTIVE_LOW>;
+
+		port {
+			imx296_ep: endpoint {
+				remote-endpoint = <&csiphy_ep>;
+			};
+		};
+	};
+};

@@ -1,0 +1,44 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR BSD-3-Clause)
+/*
+ * Copyright (c) 2026, Arduino SA
+ *
+ * OV9281 camera (Arducam global shutter), 2 lanes. Apply to any
+ * "arduino,csi-connector" connector.
+ */
+
+/dts-v1/;
+/addon/;
+
+#include <dt-bindings/gpio/gpio.h>
+
+/import/ connector: "arduino,csi-connector";
+
+&connector.conn_csi {
+	csiphy_ep: endpoint {
+		data-lanes = <0 1>;
+		remote-endpoint = <&ov9281_ep>;
+	};
+};
+
+&connector.conn_i2c {
+	sensor@60 {
+		compatible = "ovti,ov9281";
+		reg = <0x60>;
+		clocks = <&connector.conn_clk>;
+		status = "okay";
+
+		avdd-supply = <&connector.conn_pwr>;
+		dovdd-supply = <&connector.conn_pwr>;
+		dvdd-supply = <&connector.conn_pwr>;
+
+		reset-gpios = <&connector 1 GPIO_ACTIVE_HIGH>;
+
+		port {
+			ov9281_ep: endpoint {
+				remote-endpoint = <&csiphy_ep>;
+				data-lanes = <1 2>;
+				link-frequencies = /bits/ 64 <400000000>;
+			};
+		};
+	};
+};
