@@ -3,22 +3,34 @@
 # Build the device trees and overlays for Arduino UNO Q (qrb2210 "imola")
 # and Arduino VENTUNO Q (monaco "monza").
 #
-# Overlays live in overlays/<board>/. The board .dts/.dtsi, the SoC dtsi and
-# the dt-bindings headers come from the Arduino kernel tree: by default a
-# shallow sparse clone in .kernel/, or any tree passed as KERNEL_SRC.
+# addons branch: the cameras are addons (.dtsa) applied to the camera
+# connectors exported by each board's *-cameras-connectors.dtso.
+#
+# Overlays live in overlays/<board>/, addons in overlays/addons/. The board .dts/.dtsi, the SoC
+# dtsi and the dt-bindings headers come from the kernel tree with the addon
+# changes: by default a shallow sparse clone in .kernel-addons/, or any tree passed
+# as KERNEL_SRC.
+#
+# Addons and export symbols need dtc from the overlay-exports branch of
+# SuMere/dtc (the bootlin addon RFC plus overlay export symbols): by default
+# cloned and built in .dtc/, or any built dtc tree passed as DTC_SRC.
 
-KERNEL_REPO ?= https://github.com/arduino/linux-qcom.git
-KERNEL_REF  ?= qcom-v7.3.1-arduino
-KERNEL_SRC  ?= .kernel
-O           ?= build
+KERNEL_REPO ?= https://github.com/SuMere/linux.git
+KERNEL_REF  ?= addons_test
+DTC_REPO    ?= https://github.com/SuMere/dtc.git
+DTC_REF     ?= overlay-exports
+DTC_SRC     ?= .dtc
+KERNEL_SRC  ?= .kernel-addons
+O           ?= build-addons
 INSTALL_DIR ?= /boot/dtb/qcom
 
 # make's built-in CPP is "$(CC) -E"; use plain cpp unless overridden.
 ifeq ($(origin CPP),default)
 CPP := cpp
 endif
-DTC        ?= dtc
-FDTOVERLAY ?= fdtoverlay
+DTC        ?= $(DTC_SRC)/dtc
+FDTOVERLAY ?= $(DTC_SRC)/fdtoverlay
+FDTADDON   ?= $(DTC_SRC)/fdtaddon
 DTC_FLAGS  ?= -@ -q
 
 QCOM_DTS := $(KERNEL_SRC)/arch/arm64/boot/dts/qcom
@@ -27,57 +39,77 @@ CPP_FLAGS := -nostdinc -undef -D__DTS__ -x assembler-with-cpp \
 	-I $(KERNEL_SRC)/scripts/dtc/include-prefixes
 
 # Only the default clone is fetched; a KERNEL_SRC given by the user is used as is.
-ifeq ($(KERNEL_SRC),.kernel)
+ifeq ($(KERNEL_SRC),.kernel-addons)
 FETCH_STAMP := $(KERNEL_SRC)/.fetched
+endif
+ifeq ($(DTC_SRC),.dtc)
+DTC_STAMP := $(DTC_SRC)/.built
 endif
 
 vpath %.dtso overlays/unoq overlays/ventunoq
+vpath %.dtsa overlays/addons
+
+# The camera addons only use the connector exports, so they apply to the
+# connectors of both boards.
+ADDONS := $(patsubst %.dtsa,%.dtba,$(notdir $(wildcard overlays/addons/*.dtsa)))
 
 # UNO Q
-UNOQ_BASE     := qrb2210-arduino-imola-base.dtb
+UNOQ_BASE     := qrb2210-arduino-imola.dtb
 UNOQ_OVERLAYS := $(patsubst %.dtso,%.dtbo,$(notdir $(wildcard overlays/unoq/*.dtso)))
 
-qrb2210-arduino-imola-dtbs := $(UNOQ_BASE) qrb2210-arduino-imola-video_sound-usbc.dtbo
+# <name>-addons lists <connector node>:<addon> pairs, applied after the overlays.
 qrb2210-arduino-imola-carrier-media-full-4lanes-dtbs := $(UNOQ_BASE) \
 	qrb2210-arduino-imola-carrier-media.dtbo \
-	qrb2210-arduino-imola-carrier-media-camera-imx219-csi0-4lanes.dtbo \
-	qrb2210-arduino-imola-carrier-media-camera-imx219-csi1-4lanes.dtbo \
-	qrb2210-arduino-imola-carrier-media-panel-8in_touch_a-dsi.dtbo
+	qrb2210-arduino-imola-carrier-media-panel-8in_touch_a-dsi.dtbo \
+	qrb2210-arduino-imola-cameras-connectors.dtbo
+qrb2210-arduino-imola-carrier-media-full-4lanes-addons := \
+	flat0-connector:camera-imx219-4lanes.dtba \
+	flat1-connector:camera-imx219-4lanes.dtba
 qrb2210-arduino-imola-carrier-media-full-2lanes-dtbs := $(UNOQ_BASE) \
 	qrb2210-arduino-imola-carrier-media.dtbo \
-	qrb2210-arduino-imola-carrier-media-camera-imx219-csi0-2lanes.dtbo \
-	qrb2210-arduino-imola-carrier-media-camera-imx219-csi1-2lanes.dtbo \
-	qrb2210-arduino-imola-carrier-media-panel-8in_touch_a-dsi.dtbo
-UNOQ_COMPOSITES := qrb2210-arduino-imola.dtb \
-	qrb2210-arduino-imola-carrier-media-full-4lanes.dtb \
+	qrb2210-arduino-imola-carrier-media-panel-8in_touch_a-dsi.dtbo \
+	qrb2210-arduino-imola-cameras-connectors.dtbo
+qrb2210-arduino-imola-carrier-media-full-2lanes-addons := \
+	flat0-connector:camera-imx219-2lanes.dtba \
+	flat1-connector:camera-imx219-2lanes.dtba
+UNOQ_COMPOSITES := qrb2210-arduino-imola-carrier-media-full-4lanes.dtb \
 	qrb2210-arduino-imola-carrier-media-full-2lanes.dtb
 
 # VENTUNO Q
 VENTUNOQ_BASE     := monaco-arduino-monza.dtb
 VENTUNOQ_OVERLAYS := $(patsubst %.dtso,%.dtbo,$(notdir $(wildcard overlays/ventunoq/*.dtso)))
 
-monaco-arduino-monza-camera-dtbs := $(VENTUNOQ_BASE) monaco-arduino-monza-camera.dtbo
+monaco-arduino-monza-camera-dtbs := $(VENTUNOQ_BASE) \
+	monaco-arduino-monza-cameras-connectors.dtbo
+monaco-arduino-monza-camera-addons := \
+	flat0-connector:camera-imx219-2lanes.dtba
 monaco-arduino-monza-waveshare-wm8960-audio-hat-dtbs := $(VENTUNOQ_BASE) \
 	monaco-arduino-monza-waveshare-wm8960-audio-hat.dtbo
 VENTUNOQ_COMPOSITES := monaco-arduino-monza-camera.dtb \
 	monaco-arduino-monza-waveshare-wm8960-audio-hat.dtb
 
 COMPOSITES := $(UNOQ_COMPOSITES) $(VENTUNOQ_COMPOSITES)
-UNOQ       := $(addprefix $(O)/,$(UNOQ_BASE) $(UNOQ_OVERLAYS) $(UNOQ_COMPOSITES))
-VENTUNOQ   := $(addprefix $(O)/,$(VENTUNOQ_BASE) $(VENTUNOQ_OVERLAYS) $(VENTUNOQ_COMPOSITES))
+UNOQ       := $(addprefix $(O)/,$(UNOQ_BASE) $(UNOQ_OVERLAYS) $(ADDONS) $(UNOQ_COMPOSITES))
+VENTUNOQ   := $(addprefix $(O)/,$(VENTUNOQ_BASE) $(VENTUNOQ_OVERLAYS) $(ADDONS) $(VENTUNOQ_COMPOSITES))
 
 .PHONY: all unoq ventunoq fetch update install clean distclean
 all: unoq ventunoq
 unoq: $(UNOQ)
 ventunoq: $(VENTUNOQ)
 
-fetch: $(FETCH_STAMP)
+fetch: $(FETCH_STAMP) $(DTC_STAMP)
 
 $(KERNEL_SRC)/.fetched:
 	rm -rf $(KERNEL_SRC)
 	git clone --depth 1 --filter=blob:none --sparse -b $(KERNEL_REF) $(KERNEL_REPO) $(KERNEL_SRC)
 	git -C $(KERNEL_SRC) sparse-checkout set arch/arm64/boot/dts/qcom include/dt-bindings \
 		include/uapi/linux scripts/dtc/include-prefixes
+	touch $@
+
+$(DTC_SRC)/.built:
+	rm -rf $(DTC_SRC)
+	git clone --depth 1 -b $(DTC_REF) $(DTC_REPO) $(DTC_SRC)
+	$(MAKE) -C $(DTC_SRC) NO_PYTHON=1 dtc fdtoverlay fdtaddon
 	touch $@
 
 # Only moves the managed clone, never a tree passed as KERNEL_SRC.
@@ -92,8 +124,9 @@ endif
 $(O):
 	mkdir -p $@
 
-# The output dir and the kernel fetch are order-only: needed, but never newer.
-$(O)/%.dtb: $(QCOM_DTS)/%.dts | $(O) $(FETCH_STAMP)
+# The output dir, the kernel fetch and the dtc build are order-only: needed,
+# but never newer.
+$(O)/%.dtb: $(QCOM_DTS)/%.dts | $(O) $(FETCH_STAMP) $(DTC_STAMP)
 	$(CPP) $(CPP_FLAGS) -MD -MT $@ -MF $(O)/$*.d -o $(O)/$*.dts.tmp $<
 	$(DTC) $(DTC_FLAGS) -I dts -O dtb -o $@ $(O)/$*.dts.tmp
 
@@ -101,23 +134,41 @@ $(O)/%.dtb: $(QCOM_DTS)/%.dts | $(O) $(FETCH_STAMP)
 $(QCOM_DTS)/%.dts: | $(FETCH_STAMP) ;
 .PRECIOUS: $(QCOM_DTS)/%.dts
 
-$(O)/%.dtbo: %.dtso | $(O) $(FETCH_STAMP)
+$(O)/%.dtbo: %.dtso | $(O) $(FETCH_STAMP) $(DTC_STAMP)
 	$(CPP) $(CPP_FLAGS) -MD -MT $@ -MF $(O)/$*.d -o $(O)/$*.dtso.tmp $<
 	$(DTC) $(DTC_FLAGS) -I dts -O dtb -o $@ $(O)/$*.dtso.tmp
 
-# Composite DTBs: the base with overlays applied, as the kernel's <name>-dtbs.
-.SECONDEXPANSION:
-$(addprefix $(O)/,$(COMPOSITES)): $(O)/%.dtb: $$(addprefix $(O)/,$$($$*-dtbs))
-	$(FDTOVERLAY) -i $< -o $@ $(filter-out $<,$^)
+# Addons have no root node, so no -@.
+$(O)/%.dtba: %.dtsa | $(O) $(FETCH_STAMP) $(DTC_STAMP)
+	$(CPP) $(CPP_FLAGS) -MD -MT $@ -MF $(O)/$*.d -o $(O)/$*.dtsa.tmp $<
+	$(DTC) -q -I dts -O dtb -o $@ $(O)/$*.dtsa.tmp
 
+# Composite DTBs: the base with the <name>-dtbs overlays, then the
+# <name>-addons. The patched dtc writes version 18 blobs, which the kernel
+# cannot parse, so the result is converted to version 17.
+.SECONDEXPANSION:
+$(addprefix $(O)/,$(COMPOSITES)): $(O)/%.dtb: $$(addprefix $(O)/,$$($$*-dtbs)) \
+		$$(addprefix $(O)/,$$(foreach a,$$($$*-addons),$$(lastword $$(subst :, ,$$(a)))))
+	$(FDTOVERLAY) -i $< -o $@.tmp $(filter %.dtbo,$^)
+	for a in $($*-addons); do \
+		$(FDTADDON) -i $@.tmp -o $@.tmp2 -t /$${a%%:*} $(O)/$${a#*:} && mv $@.tmp2 $@.tmp || exit; \
+	done
+	$(DTC) -q -I dtb -O dtb -V 17 -o $@ $@.tmp
+	rm $@.tmp
+
+# DTBs are installed as version 17 so the kernel can boot them; overlays and
+# addons stay version 18, only the patched fdtoverlay/fdtaddon apply them.
 install: all
 	install -d $(DESTDIR)$(INSTALL_DIR)
-	install -m 0644 $(UNOQ) $(VENTUNOQ) $(DESTDIR)$(INSTALL_DIR)/
+	install -m 0644 $(filter-out %.dtb,$(sort $(UNOQ) $(VENTUNOQ))) $(DESTDIR)$(INSTALL_DIR)/
+	for f in $(filter %.dtb,$(UNOQ) $(VENTUNOQ)); do \
+		$(DTC) -q -I dtb -O dtb -V 17 -o $(DESTDIR)$(INSTALL_DIR)/$${f##*/} $$f || exit; \
+	done
 
 clean:
 	rm -rf $(O)
 
 distclean: clean
-	rm -rf .kernel
+	rm -rf .kernel-addons .dtc
 
 -include $(wildcard $(O)/*.d)
