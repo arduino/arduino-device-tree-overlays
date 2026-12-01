@@ -1,0 +1,54 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR BSD-3-Clause)
+/*
+ * Copyright (c) 2026, Arduino SA
+ *
+ * OV5647 camera (Raspberry Pi camera v1), 2 lanes. Apply to any
+ * "arduino,csi-connector" connector.
+ */
+
+/dts-v1/;
+/addon/;
+
+#include <dt-bindings/gpio/gpio.h>
+
+/import/ connector: "arduino,csi-connector";
+
+/* The module has its own 25 MHz oscillator; conn_clk is the 24 MHz IMX219 one. */
+&connector {
+	ov5647_clk: clock-25m {
+		compatible = "fixed-clock";
+		#clock-cells = <0>;
+		clock-frequency = <25000000>;
+	};
+};
+
+&connector.conn_csi {
+	csiphy_ep: endpoint {
+		data-lanes = <0 1>;
+		remote-endpoint = <&ov5647_ep>;
+	};
+};
+
+&connector.conn_i2c {
+	sensor@36 {
+		compatible = "ovti,ov5647";
+		reg = <0x36>;
+		clocks = <&ov5647_clk>;
+		status = "okay";
+
+		avdd-supply = <&connector.conn_pwr>;
+		dovdd-supply = <&connector.conn_pwr>;
+		dvdd-supply = <&connector.conn_pwr>;
+
+		/* Connector pin 1 enables the module, so power-down is its inverse. */
+		pwdn-gpios = <&connector 1 GPIO_ACTIVE_LOW>;
+
+		port {
+			ov5647_ep: endpoint {
+				remote-endpoint = <&csiphy_ep>;
+				clock-lanes = <0>;
+				data-lanes = <1 2>;
+			};
+		};
+	};
+};

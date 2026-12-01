@@ -1,0 +1,45 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR BSD-3-Clause)
+/*
+ * Copyright (c) 2026, Arduino SA
+ *
+ * IMX577 camera, 4 lanes (the only mode the imx412 driver supports). Apply to
+ * any "arduino,csi-connector" connector.
+ */
+
+/dts-v1/;
+/addon/;
+
+#include <dt-bindings/gpio/gpio.h>
+
+/import/ connector: "arduino,csi-connector";
+
+&connector.conn_csi {
+	csiphy_ep: endpoint {
+		data-lanes = <0 1 2 3>;
+		remote-endpoint = <&imx577_ep>;
+	};
+};
+
+&connector.conn_i2c {
+	sensor@1a {
+		compatible = "sony,imx577";
+		reg = <0x1a>;
+		clocks = <&connector.conn_clk>;
+		status = "okay";
+
+		avdd-supply = <&connector.conn_pwr>;
+		dovdd-supply = <&connector.conn_pwr>;
+		dvdd-supply = <&connector.conn_pwr>;
+
+		/* Connector pin 1 releases the sensor when high. */
+		reset-gpios = <&connector 1 GPIO_ACTIVE_LOW>;
+
+		port {
+			imx577_ep: endpoint {
+				remote-endpoint = <&csiphy_ep>;
+				data-lanes = <1 2 3 4>;
+				link-frequencies = /bits/ 64 <600000000>;
+			};
+		};
+	};
+};
