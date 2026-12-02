@@ -43,6 +43,27 @@ utilities) come from
 Applying the overlays at build time also checks that they still match the
 fetched board dts.
 
+## Check
+
+```sh
+make check                                    # schema and conflicts
+make check KERNEL_SRC=../kernel/linux CONFIG=../kernel/linux/.config
+```
+
+`scripts/check.py` applies every overlay to its base and reports:
+- dtc warnings with the kernel's default warning set
+- the dt-validate issues the overlay adds, if dtschema is installed
+- compatibles with no binding or no driver, and drivers not enabled in
+  `CONFIG`. The driver checks need a full kernel tree as `KERNEL_SRC`.
+- pins or bus addresses it takes that another node already uses, and
+  devices it adds under a disabled bus
+- the overlays that cannot be applied together, because they use the same
+  pin or bus address or set the same property differently
+
+It needs Python with pylibfdt, which dtschema also needs. It exits non-zero
+on errors: an overlay that does not apply, a pin or address clash, or a
+device with no driver.
+
 ## Kernel source
 
 | Variable | Default | |

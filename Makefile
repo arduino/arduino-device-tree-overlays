@@ -67,7 +67,7 @@ COMPOSITES := $(UNOQ_COMPOSITES) $(VENTUNOQ_COMPOSITES)
 UNOQ       := $(addprefix $(O)/,$(UNOQ_BASE) $(UNOQ_OVERLAYS) $(UNOQ_COMPOSITES))
 VENTUNOQ   := $(addprefix $(O)/,$(VENTUNOQ_BASE) $(VENTUNOQ_OVERLAYS) $(VENTUNOQ_COMPOSITES))
 
-.PHONY: all unoq ventunoq fetch update install clean distclean
+.PHONY: all unoq ventunoq fetch update install check clean distclean
 all: unoq ventunoq
 unoq: $(UNOQ)
 ventunoq: $(VENTUNOQ)
@@ -114,6 +114,15 @@ $(addprefix $(O)/,$(COMPOSITES)): $(O)/%.dtb: $$(addprefix $(O)/,$$($$*-dtbs))
 install: all
 	install -d $(DESTDIR)$(INSTALL_DIR)
 	install -m 0644 $(UNOQ) $(VENTUNOQ) $(DESTDIR)$(INSTALL_DIR)/
+
+# Validate the overlays and look for weak points, see scripts/check.py. The
+# managed clone gets the bindings for the schema check; the driver checks
+# need a full tree as KERNEL_SRC. CONFIG lists .config files to check against.
+check: all
+ifdef FETCH_STAMP
+	git -C $(KERNEL_SRC) sparse-checkout add Documentation/devicetree/bindings
+endif
+	python3 scripts/check.py --build $(O) --kernel $(KERNEL_SRC) $(addprefix --config ,$(CONFIG))
 
 clean:
 	rm -rf $(O)
