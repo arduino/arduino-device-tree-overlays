@@ -72,7 +72,8 @@ make check KERNEL_SRC=../kernel/linux CONFIG=../kernel/linux/.config
 
 It needs Python with pylibfdt, which dtschema also needs. It exits non-zero
 on errors: an overlay that does not apply, a pin or address clash, or a
-device with no driver.
+device with no driver. `make check` first runs `scripts/test_check.py`, a
+self-test on a tiny made-up tree.
 
 ## Kernel source
 

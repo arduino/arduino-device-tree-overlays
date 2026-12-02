@@ -122,6 +122,7 @@ check: all
 ifdef FETCH_STAMP
 	git -C $(KERNEL_SRC) sparse-checkout add Documentation/devicetree/bindings
 endif
+	python3 scripts/test_check.py
 	python3 scripts/check.py --build $(O) --kernel $(KERNEL_SRC) $(addprefix --config ,$(CONFIG))
 
 clean:
