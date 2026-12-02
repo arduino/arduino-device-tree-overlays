@@ -1,0 +1,37 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/*
+ * Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ *
+ * Device tree overlay for the Avago/Broadcom APDS-9960 gesture, colour
+ * and ambient-light sensor on the Arduino Monza 40-pin JHAT I2C0 bus.
+ * The INT line is wired to tlmm GPIO102 (JHAT physical pin 22).
+ */
+
+/dts-v1/;
+/plugin/;
+
+#include <dt-bindings/interrupt-controller/irq.h>
+
+&tlmm {
+	apds9960_irq: apds9960-irq-state {
+		pins = "gpio102";
+		function = "gpio";
+		drive-strength = <2>;
+		bias-pull-up;
+	};
+};
+
+&i2c0 {
+	clock-frequency = <400000>;
+	status = "okay";
+	#address-cells = <1>;
+	#size-cells = <0>;
+
+	sensor@39 {
+		compatible = "avago,apds9960";
+		reg = <0x39>;
+		pinctrl-0 = <&apds9960_irq>;
+		pinctrl-names = "default";
+		interrupts-extended = <&tlmm 102 IRQ_TYPE_EDGE_FALLING>;
+	};
+};

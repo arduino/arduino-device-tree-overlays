@@ -1,0 +1,22 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/*
+ * Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ *
+ * Device tree overlay for the Microchip MCP3202 2-channel 12-bit SPI
+ * ADC on the Arduino Monza 40-pin JHAT SPI3 chip-select 0.
+ */
+
+/dts-v1/;
+/plugin/;
+
+&spi3 {
+	status = "okay";
+	#address-cells = <1>;
+	#size-cells = <0>;
+
+	adc@0 {
+		compatible = "microchip,mcp3202";
+		reg = <0>;
+		spi-max-frequency = <1000000>;
+	};
+};

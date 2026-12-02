@@ -1,0 +1,38 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/*
+ * Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ *
+ * Device tree overlay for the Microchip ENC28J60 SPI Ethernet
+ * controller on the Arduino Monza 40-pin JHAT SPI3 chip-select 0. The
+ * INT line is wired to tlmm GPIO102 (JHAT physical pin 22).
+ */
+
+/dts-v1/;
+/plugin/;
+
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/interrupt-controller/irq.h>
+
+&tlmm {
+	enc28j60_irq: enc28j60-irq-state {
+		pins = "gpio102";
+		function = "gpio";
+		drive-strength = <2>;
+		bias-pull-up;
+	};
+};
+
+&spi3 {
+	status = "okay";
+	#address-cells = <1>;
+	#size-cells = <0>;
+
+	eth@0 {
+		compatible = "microchip,enc28j60";
+		reg = <0>;
+		pinctrl-0 = <&enc28j60_irq>;
+		pinctrl-names = "default";
+		spi-max-frequency = <12000000>;
+		interrupts-extended = <&tlmm 102 IRQ_TYPE_EDGE_FALLING>;
+	};
+};

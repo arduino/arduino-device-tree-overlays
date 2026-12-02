@@ -1,0 +1,42 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/*
+ * Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ *
+ * Device tree overlay for a Hitachi HD44780 character LCD driven via a
+ * PCF8574 I2C-to-parallel expander on the Arduino Monza 40-pin JHAT
+ * I2C0 bus. The PCF8574 sits at address 0x27, matching the popular
+ * off-the-shelf 16x2 "I2C LCD backpack" modules.
+ */
+
+/dts-v1/;
+/plugin/;
+
+&i2c0 {
+	clock-frequency = <400000>;
+	status = "okay";
+	#address-cells = <1>;
+	#size-cells = <0>;
+
+	lcd_bridge: gpio@27 {
+		compatible = "nxp,pcf8574";
+		reg = <0x27>;
+		gpio-controller;
+		#gpio-cells = <2>;
+	};
+};
+
+&{/} {
+	auxdisplay {
+		compatible = "hit,hd44780";
+		display-height-chars = <2>;
+		display-width-chars = <16>;
+		data-gpios = <&lcd_bridge 4 0>,
+			     <&lcd_bridge 5 0>,
+			     <&lcd_bridge 6 0>,
+			     <&lcd_bridge 7 0>;
+		enable-gpios = <&lcd_bridge 2 0>;
+		rs-gpios = <&lcd_bridge 0 0>;
+		rw-gpios = <&lcd_bridge 1 0>;
+		backlight-gpios = <&lcd_bridge 3 0>;
+	};
+};

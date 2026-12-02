@@ -1,0 +1,31 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/*
+ * Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ *
+ * Device tree overlay for a bit-banged 1-Wire bus on the Arduino Monza
+ * 40-pin JHAT connector. The data line is tlmm GPIO82 (JHAT physical
+ * pin 7).
+ */
+
+/dts-v1/;
+/plugin/;
+
+#include <dt-bindings/gpio/gpio.h>
+
+&{/} {
+	onewire {
+		compatible = "w1-gpio";
+		pinctrl-0 = <&w1_gpio_default>;
+		pinctrl-names = "default";
+		gpios = <&tlmm 82 GPIO_ACTIVE_HIGH>;
+	};
+};
+
+&tlmm {
+	w1_gpio_default: w1-gpio-default-state {
+		pins = "gpio82";
+		function = "gpio";
+		drive-strength = <2>;
+		bias-pull-up;
+	};
+};

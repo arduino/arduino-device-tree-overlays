@@ -1,0 +1,49 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/*
+ * Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ *
+ * Device tree overlay for user-controllable LEDs on the Arduino Monza
+ * 40-pin JHAT connector. Three LEDs are wired to tlmm GPIO89 (JHAT
+ * pin 15), GPIO100 (pin 16) and GPIO101 (pin 18).
+ */
+
+/dts-v1/;
+/plugin/;
+
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/leds/common.h>
+
+&{/} {
+	jhat-leds {
+		compatible = "gpio-leds";
+		pinctrl-0 = <&jhat_leds_default>;
+		pinctrl-names = "default";
+
+		led-0 {
+			gpios = <&tlmm 89 GPIO_ACTIVE_HIGH>;
+			label = "jhat:user0";
+			default-state = "off";
+		};
+
+		led-1 {
+			gpios = <&tlmm 100 GPIO_ACTIVE_HIGH>;
+			label = "jhat:user1";
+			default-state = "off";
+		};
+
+		led-2 {
+			gpios = <&tlmm 101 GPIO_ACTIVE_HIGH>;
+			label = "jhat:user2";
+			default-state = "off";
+		};
+	};
+};
+
+&tlmm {
+	jhat_leds_default: jhat-leds-default-state {
+		pins = "gpio89", "gpio100", "gpio101";
+		function = "gpio";
+		drive-strength = <2>;
+		bias-disable;
+	};
+};

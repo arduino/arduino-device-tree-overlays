@@ -1,0 +1,31 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/*
+ * Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ *
+ * Device tree overlay that registers a gpio-poweroff handler driving
+ * tlmm GPIO102 (JHAT physical pin 22) so an external power controller
+ * can be signalled from Linux's poweroff path.
+ */
+
+/dts-v1/;
+/plugin/;
+
+#include <dt-bindings/gpio/gpio.h>
+
+&{/} {
+	gpio-poweroff {
+		compatible = "gpio-poweroff";
+		pinctrl-0 = <&jhat_poweroff_default>;
+		pinctrl-names = "default";
+		gpios = <&tlmm 102 GPIO_ACTIVE_HIGH>;
+	};
+};
+
+&tlmm {
+	jhat_poweroff_default: jhat-poweroff-default-state {
+		pins = "gpio102";
+		function = "gpio";
+		drive-strength = <2>;
+		bias-disable;
+	};
+};
