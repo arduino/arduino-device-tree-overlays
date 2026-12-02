@@ -106,10 +106,14 @@ $(KERNEL_SRC)/.fetched:
 		include/uapi/linux scripts/dtc/include-prefixes
 	touch $@
 
+# The fork builds with -Werror, which newer compilers break on, and its
+# Makefile does not list the fdtaddon objects. Static, so the tools do not
+# pick up a system libfdt that cannot read version 18 blobs.
 $(DTC_SRC)/.built:
 	rm -rf $(DTC_SRC)
 	git clone --depth 1 -b $(DTC_REF) $(DTC_REPO) $(DTC_SRC)
-	$(MAKE) -C $(DTC_SRC) NO_PYTHON=1 dtc fdtoverlay fdtaddon
+	$(MAKE) -C $(DTC_SRC) NO_PYTHON=1 NO_YAML=1 STATIC_BUILD=1 EXTRA_CFLAGS=-Wno-error \
+		FDTADDON_OBJS="fdtaddon.o util.o" dtc fdtoverlay fdtaddon
 	touch $@
 
 # Only moves the managed clone, never a tree passed as KERNEL_SRC.
