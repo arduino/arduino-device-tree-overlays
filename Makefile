@@ -56,11 +56,12 @@ UNOQ_COMPOSITES := qrb2210-arduino-imola.dtb \
 VENTUNOQ_BASE     := monaco-arduino-monza.dtb
 VENTUNOQ_OVERLAYS := $(patsubst %.dtso,%.dtbo,$(notdir $(wildcard overlays/ventunoq/*.dtso)))
 
-monaco-arduino-monza-camera-dtbs := $(VENTUNOQ_BASE) monaco-arduino-monza-camera.dtbo
-monaco-arduino-monza-waveshare-wm8960-audio-hat-dtbs := $(VENTUNOQ_BASE) \
-	monaco-arduino-monza-waveshare-wm8960-audio-hat.dtbo
-VENTUNOQ_COMPOSITES := monaco-arduino-monza-camera.dtb \
-	monaco-arduino-monza-waveshare-wm8960-audio-hat.dtb
+# As in the kernel, every overlay but the csi0 cameras and the 8in panel is
+# also built as a DTB of its own: the base with only that overlay.
+VENTUNOQ_SINGLE := $(filter-out %-camera-csi0-imx219-2lane %-camera-csi0-imx219-4lane \
+	%-carrier-panel-8in,$(VENTUNOQ_OVERLAYS:.dtbo=))
+$(foreach n,$(VENTUNOQ_SINGLE),$(eval $(n)-dtbs := $(VENTUNOQ_BASE) $(n).dtbo))
+VENTUNOQ_COMPOSITES := $(addsuffix .dtb,$(VENTUNOQ_SINGLE))
 
 COMPOSITES := $(UNOQ_COMPOSITES) $(VENTUNOQ_COMPOSITES)
 UNOQ       := $(addprefix $(O)/,$(UNOQ_BASE) $(UNOQ_OVERLAYS) $(UNOQ_COMPOSITES))

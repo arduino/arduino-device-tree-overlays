@@ -33,6 +33,12 @@ The output has:
 - the combined DTBs the kernel also builds, such as
   `qrb2210-arduino-imola.dtb` (base + `video_sound-usbc`) and
   `qrb2210-arduino-imola-carrier-media-full-{2,4}lanes.dtb`
+- for VENTUNO Q, one combined DTB per overlay (the base plus that overlay),
+  except the csi0 IMX219 and 8in panel overlays
+
+The VENTUNO Q JHAT overlays (audio HATs, I2C and SPI devices, GPIO
+utilities) come from
+[monaco-overlays](https://github.com/Srinivas-Kandagatla/monaco-overlays).
 
 Applying the overlays at build time also checks that they still match the
 fetched board dts.
