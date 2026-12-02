@@ -105,6 +105,29 @@ scripts/kconfig/merge_config.sh -m .config /path/to/configs/jhat.config
 make olddefconfig
 ```
 
+## Check
+
+```sh
+make check                                    # schema and conflicts
+make check KERNEL_SRC=../kernel/addons-test/linux CONFIG=/path/to/.config
+```
+
+`scripts/check.py`, as on `main`, applies every overlay to its base and
+every addon to every connector a connectors overlay adds, and reports:
+- dtc warnings on the overlays, with the kernel's default warning set
+- the dt-validate issues each one adds, if dtschema is installed
+- compatibles with no binding or no driver, and drivers not enabled in
+  `CONFIG`. The driver checks need a full kernel tree as `KERNEL_SRC`.
+- pins or bus addresses it takes that another node already uses, and
+  devices it adds under a disabled bus
+- what cannot be applied together, because it uses the same pin or bus
+  address or sets the same property differently
+
+It converts every result to version 17 with the patched dtc, and reports
+an error when that fails. It needs Python with pylibfdt, which dtschema
+also needs. `make check` first runs `scripts/test_check.py`, a self-test on
+a tiny made-up tree, with an addon case.
+
 ## Variables
 
 | Variable | Default | |

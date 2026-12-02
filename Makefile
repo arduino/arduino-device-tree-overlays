@@ -93,7 +93,7 @@ COMPOSITES := $(UNOQ_COMPOSITES) $(VENTUNOQ_COMPOSITES)
 UNOQ       := $(addprefix $(O)/,$(UNOQ_BASE) $(UNOQ_OVERLAYS) $(ADDONS) $(UNOQ_COMPOSITES))
 VENTUNOQ   := $(addprefix $(O)/,$(VENTUNOQ_BASE) $(VENTUNOQ_OVERLAYS) $(ADDONS) $(VENTUNOQ_COMPOSITES))
 
-.PHONY: all unoq ventunoq fetch update install clean distclean
+.PHONY: all unoq ventunoq fetch update install check clean distclean
 all: unoq ventunoq
 unoq: $(UNOQ)
 ventunoq: $(VENTUNOQ)
@@ -169,6 +169,18 @@ install: all
 	for f in $(filter %.dtb,$(UNOQ) $(VENTUNOQ)); do \
 		$(DTC) -q -I dtb -O dtb -V 17 -o $(DESTDIR)$(INSTALL_DIR)/$${f##*/} $$f || exit; \
 	done
+
+# Validate the overlays and addons and look for weak points, see
+# scripts/check.py. The managed clone gets the bindings for the schema check;
+# the driver checks need a full tree as KERNEL_SRC. CONFIG lists .config
+# files to check against.
+check: all
+ifdef FETCH_STAMP
+	git -C $(KERNEL_SRC) sparse-checkout add Documentation/devicetree/bindings
+endif
+	DTC=$(DTC) FDTOVERLAY=$(FDTOVERLAY) FDTADDON=$(FDTADDON) python3 scripts/test_check.py
+	python3 scripts/check.py --build $(O) --kernel $(KERNEL_SRC) --dtc $(DTC) \
+		--fdtoverlay $(FDTOVERLAY) --fdtaddon $(FDTADDON) $(addprefix --config ,$(CONFIG))
 
 clean:
 	rm -rf $(O)
