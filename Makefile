@@ -83,10 +83,11 @@ monaco-arduino-monza-camera-dtbs := $(VENTUNOQ_BASE) \
 	monaco-arduino-monza-cameras-connectors.dtbo
 monaco-arduino-monza-camera-addons := \
 	flat0-connector:camera-imx219-2lanes.dtba
-monaco-arduino-monza-waveshare-wm8960-audio-hat-dtbs := $(VENTUNOQ_BASE) \
-	monaco-arduino-monza-waveshare-wm8960-audio-hat.dtbo
-VENTUNOQ_COMPOSITES := monaco-arduino-monza-camera.dtb \
-	monaco-arduino-monza-waveshare-wm8960-audio-hat.dtb
+# As on main, every other overlay but the 8in panel is also built as a DTB
+# of its own: the base with only that overlay.
+VENTUNOQ_SINGLE := $(filter-out %-cameras-connectors %-carrier-panel-8in,$(VENTUNOQ_OVERLAYS:.dtbo=))
+$(foreach n,$(VENTUNOQ_SINGLE),$(eval $(n)-dtbs := $(VENTUNOQ_BASE) $(n).dtbo))
+VENTUNOQ_COMPOSITES := monaco-arduino-monza-camera.dtb $(addsuffix .dtb,$(VENTUNOQ_SINGLE))
 
 COMPOSITES := $(UNOQ_COMPOSITES) $(VENTUNOQ_COMPOSITES)
 UNOQ       := $(addprefix $(O)/,$(UNOQ_BASE) $(UNOQ_OVERLAYS) $(ADDONS) $(UNOQ_COMPOSITES))

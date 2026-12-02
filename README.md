@@ -74,7 +74,10 @@ The output has:
   addon on both connectors
 - `monaco-arduino-monza-camera.dtb`: the base and the camera connectors,
   with the IMX219 2-lane addon on `flat0`
-- `monaco-arduino-monza-waveshare-wm8960-audio-hat.dtb`, as on `main`
+- as on `main`, one combined DTB per other VENTUNO Q overlay (the base
+  plus that overlay), except the 8in panel. These include the JHAT
+  overlays, which stay overlays here: the JHAT is one connector on one
+  board, so addons would not be reused.
 
 The patched dtc writes version 18 blobs, which the kernel can't parse:
 - The combined DTBs are converted to version 17.
