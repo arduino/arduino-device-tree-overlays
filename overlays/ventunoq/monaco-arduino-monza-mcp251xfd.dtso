@@ -1,0 +1,48 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/*
+ * Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ *
+ * Device tree overlay for the Microchip MCP2517FD / MCP2518FD CAN FD
+ * controller on the Arduino Monza 40-pin JHAT SPI3 chip-select 0. The
+ * INT line is wired to tlmm GPIO102 (JHAT physical pin 22) and the
+ * on-board oscillator is assumed to be 40 MHz.
+ */
+
+/dts-v1/;
+/plugin/;
+
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/interrupt-controller/irq.h>
+
+&{/} {
+	canfd0_osc: canfd0-osc {
+		compatible = "fixed-clock";
+		clock-frequency = <40000000>;
+		#clock-cells = <0>;
+	};
+};
+
+&tlmm {
+	mcp251xfd_can0_irq: mcp251xfd-can0-irq-state {
+		pins = "gpio102";
+		function = "gpio";
+		drive-strength = <2>;
+		bias-pull-up;
+	};
+};
+
+&spi3 {
+	status = "okay";
+	#address-cells = <1>;
+	#size-cells = <0>;
+
+	can@0 {
+		compatible = "microchip,mcp251xfd";
+		reg = <0>;
+		pinctrl-0 = <&mcp251xfd_can0_irq>;
+		pinctrl-names = "default";
+		spi-max-frequency = <20000000>;
+		clocks = <&canfd0_osc>;
+		interrupts-extended = <&tlmm 102 IRQ_TYPE_LEVEL_LOW>;
+	};
+};

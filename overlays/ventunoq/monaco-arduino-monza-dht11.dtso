@@ -1,0 +1,31 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/*
+ * Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ *
+ * Device tree overlay for a DHT11 / DHT22 temperature and humidity
+ * sensor on the Arduino Monza 40-pin JHAT connector. The single-wire
+ * data line is tlmm GPIO104 (JHAT physical pin 13).
+ */
+
+/dts-v1/;
+/plugin/;
+
+#include <dt-bindings/gpio/gpio.h>
+
+&{/} {
+	dht11 {
+		compatible = "dht11";
+		pinctrl-0 = <&dht11_default>;
+		pinctrl-names = "default";
+		gpios = <&tlmm 104 GPIO_ACTIVE_HIGH>;
+	};
+};
+
+&tlmm {
+	dht11_default: dht11-default-state {
+		pins = "gpio104";
+		function = "gpio";
+		drive-strength = <2>;
+		bias-pull-up;
+	};
+};

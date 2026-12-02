@@ -1,0 +1,36 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/*
+ * Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ *
+ * Device tree overlay for a bit-banged I2C bus on the Arduino Monza
+ * 40-pin JHAT connector. SDA is tlmm GPIO89 (JHAT physical pin 15) and
+ * SCL is tlmm GPIO100 (JHAT physical pin 16). This is useful when the
+ * primary JHAT I2C0 bus is already in use.
+ */
+
+/dts-v1/;
+/plugin/;
+
+#include <dt-bindings/gpio/gpio.h>
+
+&{/} {
+	i2c-gpio {
+		compatible = "i2c-gpio";
+		pinctrl-0 = <&i2c_gpio_default>;
+		pinctrl-names = "default";
+		sda-gpios = <&tlmm 89 (GPIO_ACTIVE_HIGH | GPIO_OPEN_DRAIN)>;
+		scl-gpios = <&tlmm 100 (GPIO_ACTIVE_HIGH | GPIO_OPEN_DRAIN)>;
+		i2c-gpio,delay-us = <5>;
+		#address-cells = <1>;
+		#size-cells = <0>;
+	};
+};
+
+&tlmm {
+	i2c_gpio_default: i2c-gpio-default-state {
+		pins = "gpio89", "gpio100";
+		function = "gpio";
+		drive-strength = <2>;
+		bias-pull-up;
+	};
+};

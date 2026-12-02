@@ -1,0 +1,24 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/*
+ * Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ *
+ * Device tree overlay for the NXP PCA9685 16-channel I2C PWM controller
+ * commonly used on Raspberry Pi servo / motor HATs, connected to the
+ * Arduino Monza 40-pin JHAT I2C0 bus at address 0x40.
+ */
+
+/dts-v1/;
+/plugin/;
+
+&i2c0 {
+	clock-frequency = <400000>;
+	status = "okay";
+	#address-cells = <1>;
+	#size-cells = <0>;
+
+	pwm@40 {
+		compatible = "nxp,pca9685-pwm";
+		reg = <0x40>;
+		#pwm-cells = <2>;
+	};
+};

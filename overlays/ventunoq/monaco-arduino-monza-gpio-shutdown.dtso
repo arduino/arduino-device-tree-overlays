@@ -1,0 +1,39 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/*
+ * Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ *
+ * Device tree overlay for a power/shutdown button on the Arduino Monza
+ * 40-pin JHAT connector. tlmm GPIO88 (JHAT physical pin 29) is wired to
+ * a gpio-keys node reporting KEY_POWER so userspace can trigger a clean
+ * shutdown.
+ */
+
+/dts-v1/;
+/plugin/;
+
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/input/input.h>
+
+&{/} {
+	shutdown-button {
+		compatible = "gpio-keys";
+		pinctrl-0 = <&shutdown_button_default>;
+		pinctrl-names = "default";
+
+		button-shutdown {
+			label = "Shutdown";
+			linux,code = <KEY_POWER>;
+			gpios = <&tlmm 88 GPIO_ACTIVE_LOW>;
+			debounce-interval = <100>;
+		};
+	};
+};
+
+&tlmm {
+	shutdown_button_default: shutdown-button-default-state {
+		pins = "gpio88";
+		function = "gpio";
+		drive-strength = <2>;
+		bias-pull-up;
+	};
+};

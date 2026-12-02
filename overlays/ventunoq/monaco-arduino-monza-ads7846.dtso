@@ -1,0 +1,47 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/*
+ * Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ *
+ * Device tree overlay for the TI ADS7846 resistive touch controller on
+ * the Arduino Monza 40-pin JHAT SPI3 chip-select 0. The PENIRQ line is
+ * wired to tlmm GPIO102 (JHAT physical pin 22).
+ */
+
+/dts-v1/;
+/plugin/;
+
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/interrupt-controller/irq.h>
+
+&tlmm {
+	ads7846_pendown: ads7846-pendown-state {
+		pins = "gpio102";
+		function = "gpio";
+		drive-strength = <2>;
+		bias-pull-up;
+	};
+};
+
+&spi3 {
+	status = "okay";
+	#address-cells = <1>;
+	#size-cells = <0>;
+
+	touchscreen@0 {
+		compatible = "ti,ads7846";
+		reg = <0>;
+		pinctrl-0 = <&ads7846_pendown>;
+		pinctrl-names = "default";
+		spi-max-frequency = <2000000>;
+		interrupts-extended = <&tlmm 102 IRQ_TYPE_EDGE_FALLING>;
+		pendown-gpio = <&tlmm 102 GPIO_ACTIVE_LOW>;
+		vcc-supply = <&vdc_3v3>;
+		ti,x-min = /bits/ 16 <0>;
+		ti,y-min = /bits/ 16 <0>;
+		ti,x-max = /bits/ 16 <4095>;
+		ti,y-max = /bits/ 16 <4095>;
+		ti,pressure-max = /bits/ 16 <255>;
+		ti,x-plate-ohms = /bits/ 16 <400>;
+		wakeup-source;
+	};
+};

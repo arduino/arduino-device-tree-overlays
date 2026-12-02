@@ -1,0 +1,57 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/*
+ * Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ *
+ * Device tree overlay for a two-state (off/on) GPIO-controlled fan on
+ * the Arduino Monza 40-pin JHAT connector. The fan enable line is wired
+ * to tlmm GPIO81 (JHAT physical pin 33). The fan is registered as a
+ * cooling device for the SoC thermal zones.
+ */
+
+/dts-v1/;
+/plugin/;
+
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/thermal/thermal.h>
+
+&{/} {
+	fan0: gpio-fan {
+		compatible = "gpio-fan";
+		pinctrl-0 = <&gpio_fan_default>;
+		pinctrl-names = "default";
+		gpios = <&tlmm 81 GPIO_ACTIVE_HIGH>;
+		gpio-fan,speed-map = <0    0>,
+				     <5000 1>;
+		#cooling-cells = <2>;
+	};
+};
+
+&tlmm {
+	gpio_fan_default: gpio-fan-default-state {
+		pins = "gpio81";
+		function = "gpio";
+		drive-strength = <2>;
+		bias-disable;
+	};
+};
+
+&thermal_zones {
+	cpuss-0-0-thermal {
+		polling-delay = <2000>;
+
+		trips {
+			gpio_fan_active: gpio-fan-active {
+				temperature = <60000>;
+				hysteresis = <5000>;
+				type = "active";
+			};
+		};
+
+		cooling-maps {
+			gpio-fan-map {
+				trip = <&gpio_fan_active>;
+				cooling-device = <&fan0 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>;
+			};
+		};
+	};
+};

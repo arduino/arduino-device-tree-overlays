@@ -1,0 +1,32 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/*
+ * Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ *
+ * Device tree overlay for a GPIO-connected IR receiver on the Arduino
+ * Monza 40-pin JHAT connector. The receiver output is wired to tlmm
+ * GPIO104 (JHAT physical pin 13).
+ */
+
+/dts-v1/;
+/plugin/;
+
+#include <dt-bindings/gpio/gpio.h>
+
+&{/} {
+	ir-receiver {
+		compatible = "gpio-ir-receiver";
+		pinctrl-0 = <&jhat_ir_default>;
+		pinctrl-names = "default";
+		gpios = <&tlmm 104 GPIO_ACTIVE_LOW>;
+		linux,rc-map-name = "rc-rc6-mce";
+	};
+};
+
+&tlmm {
+	jhat_ir_default: jhat-ir-default-state {
+		pins = "gpio104";
+		function = "gpio";
+		drive-strength = <2>;
+		bias-pull-up;
+	};
+};
