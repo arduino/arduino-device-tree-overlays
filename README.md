@@ -92,6 +92,16 @@ To build a custom combination by hand:
 .dtc/dtc -q -I dtb -O dtb -V 17 -o imola.dtb cam.dtb
 ```
 
+## Kernel config
+
+`configs/jhat.config` enables the drivers for the VENTUNO Q JHAT overlays.
+Merge it on top of the board config:
+
+```sh
+scripts/kconfig/merge_config.sh -m .config /path/to/configs/jhat.config
+make olddefconfig
+```
+
 ## Variables
 
 | Variable | Default | |
