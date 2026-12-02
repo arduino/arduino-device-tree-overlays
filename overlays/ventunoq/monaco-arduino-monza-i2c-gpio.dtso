@@ -14,7 +14,7 @@
 #include <dt-bindings/gpio/gpio.h>
 
 &{/} {
-	i2c-gpio {
+	i2c-jhat {
 		compatible = "i2c-gpio";
 		pinctrl-0 = <&i2c_gpio_default>;
 		pinctrl-names = "default";
