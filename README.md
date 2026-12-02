@@ -43,6 +43,16 @@ utilities) come from
 Applying the overlays at build time also checks that they still match the
 fetched board dts.
 
+## Kernel config
+
+`configs/jhat.config` enables the drivers for the VENTUNO Q JHAT overlays.
+Merge it on top of the board config:
+
+```sh
+scripts/kconfig/merge_config.sh -m .config /path/to/configs/jhat.config
+make olddefconfig
+```
+
 ## Check
 
 ```sh
