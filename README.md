@@ -85,15 +85,19 @@ The patched dtc writes version 18 blobs, which the kernel can't parse:
 - `.dtbo` and `.dtba` stay version 18, and only the patched
   `fdtoverlay`/`fdtaddon` can apply them.
 
-To build a custom combination by hand:
+To build a custom combination, list the base and the overlays in `DTBS`, in apply order, and the `<connector>:<addon>` pairs in `ADDON_PAIRS`. Each file is a path to a source (`.dts`, `.dtso`, `.dtsa`) or to a built file in `build-addons/`. For example, the UNO Q with the media carrier, the 8in panel, an OV5647 on `flat0` and a 2-lane IMX219 on `flat1`:
 
 ```sh
-.dtc/fdtoverlay -i build-addons/qrb2210-arduino-imola.dtb -o conn.dtb \
-    build-addons/qrb2210-arduino-imola-cameras-connectors.dtbo
-.dtc/fdtaddon -i conn.dtb -o cam.dtb -t /flat0-connector \
-    build-addons/camera-imx219-2lanes.dtba
-.dtc/dtc -q -I dtb -O dtb -V 17 -o imola.dtb cam.dtb
+make custom NAME=media-panel-ov5647-imx219 \
+    DTBS="build-addons/qrb2210-arduino-imola.dtb \
+          overlays/unoq/qrb2210-arduino-imola-carrier-media.dtso \
+          overlays/unoq/qrb2210-arduino-imola-carrier-media-panel-8in_touch_a-dsi.dtso \
+          overlays/unoq/qrb2210-arduino-imola-cameras-connectors.dtso" \
+    ADDON_PAIRS="flat0-connector:overlays/addons/camera-ov5647.dtsa \
+                 flat1-connector:overlays/addons/camera-imx219-2lanes.dtsa"
 ```
+
+This writes `build-addons/<NAME>.dtb` in version 17, where `NAME` defaults to `custom`. Make builds only the inputs the combination needs, and rebuilds the DTB on each run.
 
 ## Kernel config
 
@@ -139,6 +143,9 @@ a tiny made-up tree, with an addon case.
 | `DTC_REF` | `overlay-exports` | dtc branch or tag |
 | `DTC_SRC` | `.dtc` | use an already built dtc tree instead |
 | `O` | `build-addons` | output directory |
+| `DTBS` | | base and overlays for `make custom` |
+| `ADDON_PAIRS` | | `<connector>:<addon>` pairs for `make custom` |
+| `NAME` | `custom` | output name for `make custom` |
 
 ```sh
 make update                        # move .kernel-addons/ to the latest KERNEL_REF

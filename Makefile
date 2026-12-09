@@ -25,8 +25,9 @@ O           ?= build-addons
 INSTALL_DIR ?= /boot/dtb/qcom
 
 # make's built-in CPP is "$(CC) -E"; use plain cpp unless overridden.
+# The macOS cpp is a cc wrapper that misparses these flags, so keep cc -E there.
 ifeq ($(origin CPP),default)
-CPP := cpp
+CPP := $(if $(filter Darwin,$(shell uname -s)),$(CC) -E,cpp)
 endif
 DTC        ?= $(DTC_SRC)/dtc
 FDTOVERLAY ?= $(DTC_SRC)/fdtoverlay
@@ -89,14 +90,32 @@ VENTUNOQ_SINGLE := $(filter-out %-cameras-connectors %-carrier-panel-8in,$(VENTU
 $(foreach n,$(VENTUNOQ_SINGLE),$(eval $(n)-dtbs := $(VENTUNOQ_BASE) $(n).dtbo))
 VENTUNOQ_COMPOSITES := monaco-arduino-monza-camera.dtb $(addsuffix .dtb,$(VENTUNOQ_SINGLE))
 
-COMPOSITES := $(UNOQ_COMPOSITES) $(VENTUNOQ_COMPOSITES)
+# make custom NAME=<name> DTBS="<base> <overlay>..." ADDON_PAIRS="<connector>:<addon>..."
+# builds $(O)/<name>.dtb, always again; each file is a source or built path.
+NAME ?= custom
+# Lists pasted over several lines arrive with newlines, which make does not split on.
+define nl
+
+
+endef
+$(NAME)-dtbs   := $(patsubst %.dts,%.dtb,$(patsubst %.dtso,%.dtbo,$(notdir $(subst $(nl), ,$(DTBS)))))
+$(NAME)-addons := $(foreach a,$(subst $(nl), ,$(ADDON_PAIRS)),$(firstword $(subst :, ,$(a))):$(patsubst \
+	%.dtsa,%.dtba,$(notdir $(lastword $(subst :, ,$(a))))))
+
+COMPOSITES := $(UNOQ_COMPOSITES) $(VENTUNOQ_COMPOSITES) $(if $(DTBS),$(NAME).dtb)
 UNOQ       := $(addprefix $(O)/,$(UNOQ_BASE) $(UNOQ_OVERLAYS) $(ADDONS) $(UNOQ_COMPOSITES))
 VENTUNOQ   := $(addprefix $(O)/,$(VENTUNOQ_BASE) $(VENTUNOQ_OVERLAYS) $(ADDONS) $(VENTUNOQ_COMPOSITES))
 
-.PHONY: all unoq ventunoq fetch update install check clean distclean
+.PHONY: all unoq ventunoq custom $(O)/$(NAME).dtb fetch update install check clean distclean
 all: unoq ventunoq
 unoq: $(UNOQ)
 ventunoq: $(VENTUNOQ)
+custom: $(O)/$(NAME).dtb
+ifneq ($(filter custom,$(MAKECMDGOALS)),)
+ifndef DTBS
+$(error custom needs DTBS, see the Makefile)
+endif
+endif
 
 fetch: $(FETCH_STAMP) $(DTC_STAMP)
 
@@ -108,12 +127,12 @@ $(KERNEL_SRC)/.fetched:
 	touch $@
 
 # The fork builds with -Werror, which newer compilers break on, and its
-# Makefile does not list the fdtaddon objects. Static, so the tools do not
-# pick up a system libfdt that cannot read version 18 blobs.
+# Makefile does not list the fdtaddon objects. The tools link libfdt.a, so
+# they do not pick up a system libfdt that cannot read version 18 blobs.
 $(DTC_SRC)/.built:
 	rm -rf $(DTC_SRC)
 	git clone --depth 1 -b $(DTC_REF) $(DTC_REPO) $(DTC_SRC)
-	$(MAKE) -C $(DTC_SRC) NO_PYTHON=1 NO_YAML=1 STATIC_BUILD=1 EXTRA_CFLAGS=-Wno-error \
+	$(MAKE) -C $(DTC_SRC) NO_PYTHON=1 NO_YAML=1 LIBFDT_dep=libfdt/libfdt.a EXTRA_CFLAGS=-Wno-error \
 		FDTADDON_OBJS="fdtaddon.o util.o" dtc fdtoverlay fdtaddon
 	touch $@
 
